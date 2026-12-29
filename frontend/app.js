@@ -275,6 +275,10 @@ function initVoiceBriefingPlayer() {
 function loadVoiceBriefing(audioUrl) {
   const bar = $("voiceBriefingBar");
   const va = $("voiceAudioEngine");
+  if (document.body.classList.contains("print-mode")) {
+    bar.classList.add("hidden");
+    return;
+  }
   if (audioUrl) {
     bar.classList.remove("hidden");
     if (va.dataset.rawUrl !== audioUrl) {
@@ -403,6 +407,10 @@ function selectTrackUI(idx) {
   }
 
   const audio = $("audioEngine");
+  if (document.body.classList.contains("print-mode")) {
+    renderPlaylistRows();
+    return;
+  }
   const desiredSrc = m.preview_url ? proxyMediaUrl(m.preview_url) : "";
   if (desiredSrc) {
     $("playerHint").classList.add("hidden");
@@ -1504,12 +1512,12 @@ function initEvents() {
 }
 
 async function bootstrap() {
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
-  }
-
   const params = new URLSearchParams(window.location.search);
   const printMode = params.get("print_mode") === "1";
+
+  if (!printMode && "serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }
 
   if (printMode) {
     document.body.classList.add("print-mode");
