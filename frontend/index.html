@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0f13" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="晨阅" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>晨阅 · DailyWeb 私人杂志主页</title>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var forcedTheme = params.get("theme");
+      var saved = localStorage.getItem("dw_theme");
+      var h = new Date().getHours();
+      var autoDark = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) || h >= 19 || h < 7;
+      var theme = forcedTheme || saved || (autoDark ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Newspaper Broadsheet Header (visible ONLY in screenshot print mode) -->
+    <header class="newspaper-masthead hidden" id="newspaperMasthead">
+      <div class="np-top-rule">
+        <span>DAILYWEB · 私人定制 AI 晨报</span>
+        <span id="npDateStr">2026年12月30日</span>
+        <span id="npQuotaStr">公共无痕 75% · 个性探索 25%</span>
+      </div>
+      <div class="np-title-row">
+        <span class="np-title">晨 阅 日 报</span>
+      </div>
+      <div class="np-sub-rule">
+        <span id="npEditionLabel">全版杂志总览</span>
+        <span>由本地 Qwen3.5-4B 晨间筛选编排</span>
+      </div>
+    </header>
+
+    <!-- Top Masthead -->
+    <header class="masthead">
+      <div class="masthead-left">
+        <div class="brand-row">
+          <span class="brand-mark">晨阅</span>
+          <span class="brand-sep">·</span>
+          <span class="live-clock" id="liveClock">--:--</span>
+          <span class="date-label" id="dateLabel">加载中…</span>
+        </div>
+        <div class="status-line">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">连接本地服务中…</span>
+        </div>
+      </div>
+
+      <!-- Unified Quick Search -->
+      <div class="search-cluster">
+        <form class="search-form" id="searchForm">
+          <div class="engine-tabs" id="engineTabs">
+            <button type="button" class="engine-btn active" data-engine="bing">必应</button>
+            <button type="button" class="engine-btn" data-engine="google">Google</button>
+            <button type="button" class="engine-btn" data-engine="bili">B站</button>
+            <button type="button" class="engine-btn" data-engine="zhihu">知乎</button>
+            <button type="button" class="engine-btn" data-engine="arxiv">arXiv</button>
+          </div>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="搜索全网、B站视频或论文…（按 / 聚焦）"
+            autocomplete="off"
+          />
+          <button type="submit" class="search-submit">搜索</button>
+        </form>
+      </div>
+
+      <div class="masthead-actions">
+        <select id="dateSelect" class="date-select" title="切换历史晨报"></select>
+        <button id="btnRefresh" class="action-btn primary" title="立即运行今日抓取与 Qwen3.5-4B 编辑">
+          <span>↻</span> <span>更新</span>
+        </button>
+        <button id="btnScreenshot" class="action-btn" title="把整个网页导出为报纸长图分享">
+          <span>📸 长图</span>
+        </button>
+        <button id="btnMobile" class="action-btn" title="手机扫码访问与 PWA 安装指引">
+          <span>📱 手机</span>
+        </button>
+        <button id="btnProfile" class="action-btn" title="管理兴趣画像、快捷书签与数据源">
+          <span>⚙ 设置</span>
+        </button>
+        <button id="btnTheme" class="action-btn theme-toggle-btn" title="切换深色 / 浅色模式">
+          <span id="themeIcon">☾</span> <span id="themeLabel">深色</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Minimalist Quick-Launch Bookmarks Bar -->
+    <nav class="quick-links-bar" id="quickLinksBar" aria-label="常用站点快捷栏"></nav>
+
+    <!-- Live Pipeline Progress Banner -->
+    <section class="progress-banner hidden" id="progressBanner">
+      <div class="progress-top">
+        <span id="progressMessage">正在运行每日更新…</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <!-- Stage 1: Editorial Hero Centerpiece -->
+    <section class="hero-stage">
+      <!-- Left: Visual Center Feature + Morning Editorial + 3-Min Voice Briefing -->
+      <article class="hero-spotlight" id="heroSpotlight">
+        <div class="hero-cover-wrap" id="heroCoverWrap">
+          <img id="heroCoverImg" class="hero-cover-img hidden" alt="" referrerpolicy="no-referrer" />
+          <div class="hero-cover-scrim"></div>
+          <div class="hero-switcher" id="heroSwitcher">
+            <button class="hero-switch-btn" id="btnHeroPrev" title="上一条封面焦点">‹</button>
+            <span class="hero-switch-idx" id="heroSwitchIdx">1 / 3</span>
+            <button class="hero-switch-btn" id="btnHeroNext" title="下一条封面焦点">›</button>
+          </div>
+          <div class="hero-cover-overlay">
+            <div class="hero-badges">
+              <span class="badge accent-solid">今日封面焦点</span>
+              <span class="badge glass" id="heroSource">—</span>
+              <span class="badge glass" id="heroTrackBadge">公共无痕</span>
+            </div>
+            <h1 class="hero-headline" id="heroHeadline">晨间内容加载中…</h1>
+            <p class="hero-sub" id="heroSub"></p>
+            <div class="hero-cta-row">
+              <button class="hero-btn primary" id="heroPreviewBtn">📖 页内展开阅读</button>
+              <a class="hero-btn ghost" id="heroOpenLink" href="#" target="_blank" rel="noopener">原站打开 ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="editorial-body">
+          <div class="editorial-header">
+            <span class="kicker">今日晨间总编综述 · QWEN3.5-4B</span>
+            <span class="quota-pill" id="quotaPill">公共 75% · 个性 25%</span>
+          </div>
+
+          <!-- 3-Minute Neural TTS Morning Audio Briefing Bar -->
+          <div class="voice-briefing-bar hidden" id="voiceBriefingBar">
+            <button class="voice-play-btn" id="btnVoicePlay" title="播放 / 暂停今日语音早报">▶</button>
+            <div class="voice-info">
+              <div class="voice-title-line">
+                <span class="voice-title">🎙 听今日 3 分钟晨间语音早报</span>
+                <span class="voice-time"><span id="voiceCurTime">0:00</span> / <span id="voiceDurTime">--:--</span></span>
+              </div>
+              <input type="range" id="voiceSeek" class="seek-slider" min="0" max="100" value="0" />
+            </div>
+            <button class="voice-speed-btn" id="btnVoiceSpeed" title="切换语速">1.0x</button>
+            <audio id="voiceAudioEngine" preload="metadata"></audio>
+          </div>
+
+          <p class="briefing-lead" id="briefingText"></p>
+          <ul class="briefing-highlights" id="briefingHighlights"></ul>
+          <div class="quota-bar-wrap">
+            <div class="quota-bar">
+              <div class="quota-seg public" id="quotaSegPublic" style="width: 75%"></div>
+              <div class="quota-seg personal" id="quotaSegPersonal" style="width: 25%"></div>
+            </div>
+            <div class="quota-legend" id="quotaLegend">无痕公共视野 75% · 私人兴趣探索 25%</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Right Column: Built-in Music Player + Classical Poetry -->
+      <div class="hero-side-stack">
+        <!-- Built-in Interactive Music Player -->
+        <article class="side-card music-player-card">
+          <div class="card-kicker-row">
+            <span class="kicker">今日音乐日推 · 内置试听</span>
+            <span class="badge subtle">3 公共破圈 + 1 定制</span>
+          </div>
+
+          <div class="now-playing-deck" id="nowPlayingDeck">
+            <div class="album-art-box">
+              <img id="playerCover" class="album-art hidden" alt="" referrerpolicy="no-referrer" />
+              <div id="playerCoverFallback" class="album-art-fallback">♪</div>
+            </div>
+            <div class="player-meta">
+              <div class="player-title-row">
+                <div class="player-title" id="playerTitle">等待加载曲目</div>
+                <span class="badge public" id="playerTrackBadge">公共破圈</span>
+              </div>
+              <div class="player-artist" id="playerArtist">—</div>
+              <div class="player-note" id="playerNote"></div>
+            </div>
+          </div>
+
+          <div class="player-controls-bar">
+            <div class="player-buttons">
+              <button class="ctrl-btn" id="btnPrevTrack" title="上一首">⏮</button>
+              <button class="ctrl-btn play-main" id="btnPlayPause" title="播放 / 暂停">▶</button>
+              <button class="ctrl-btn" id="btnNextTrack" title="下一首">⏭</button>
+            </div>
+            <div class="player-timeline">
+              <span class="time-text" id="playerCurTime">0:00</span>
+              <input type="range" id="playerSeek" class="seek-slider" min="0" max="100" value="0" />
+              <span class="time-text" id="playerDurTime">0:30</span>
+            </div>
+            <a class="qq-jump-btn" id="playerQqLink" href="#" target="_blank" rel="noopener" title="去 QQ音乐听完整版">
+              QQ音乐 ↗
+            </a>
+          </div>
+          <div class="player-hint hidden" id="playerHint"></div>
+
+          <div class="playlist-rows" id="musicPlaylist"></div>
+          <audio id="audioEngine" preload="metadata"></audio>
+        </article>
+
+        <!-- Daily Classical Poetry / Prose -->
+        <article class="side-card poetry-card">
+          <div class="card-kicker-row">
+            <span class="kicker">每日一诗 · 古文慢享</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="badge neutral" id="poetryKind">诗词</span>
+              <button class="mini-btn expand-btn" id="btnPoetryChat" title="和本地 Qwen 聊这首诗词">💬 伴读</button>
+            </div>
+          </div>
+          <div class="poetry-head">
+            <h2 class="poetry-title" id="poetryTitle">—</h2>
+            <span class="poetry-author" id="poetryAuthor"></span>
+          </div>
+          <div class="poetry-content" id="poetryContent"></div>
+          <p class="poetry-note" id="poetryNote"></p>
+          <details class="poetry-annotation-wrap">
+            <summary>展开原作背景与注释</summary>
+            <p id="poetryAnnotation"></p>
+          </details>
+        </article>
+      </div>
+    </section>
+
+    <!-- Stage 2: Channel Navigation & Visually Distinct Magazine Sections -->
+    <section class="magazine-section">
+      <div class="feed-toolbar">
+        <nav class="channel-tabs" id="channelTabs">
+          <button class="tab-btn active" data-channel="all">杂志总览</button>
+          <button class="tab-btn" data-channel="video">🎬 科普与视频</button>
+          <button class="tab-btn" data-channel="news_world">🌍 世界新闻</button>
+          <button class="tab-btn" data-channel="news_cn">🇨🇳 国内资讯</button>
+          <button class="tab-btn" data-channel="academic">🔬 学术前沿</button>
+          <button class="tab-btn" data-channel="social">🔥 热议广场</button>
+          <button class="tab-btn" data-channel="bookmarks">🔖 我的收藏</button>
+        </nav>
+
+        <div class="feed-controls">
+          <div class="track-filter" id="trackFilter">
+            <button class="pill-btn active" data-track="all">75/25 平衡</button>
+            <button class="pill-btn" data-track="public">仅公共无痕</button>
+            <button class="pill-btn" data-track="personal">仅个性定制</button>
+          </div>
+          <input
+            type="text"
+            id="feedKeyword"
+            class="feed-filter-input"
+            placeholder="在当前内容中筛选关键词…"
+          />
+        </div>
+      </div>
+
+      <div id="magazineContainer" class="magazine-container"></div>
+      <div class="empty-state hidden" id="emptyState">
+        当前筛选条件下暂无内容。
+      </div>
+    </section>
+
+    <!-- Newspaper Colophon Footer (visible ONLY in screenshot print mode) -->
+    <footer class="newspaper-footer hidden" id="newspaperFooter">
+      <span>晨阅 · DailyWeb 私人信息报刊</span>
+      <span id="npFooterMeta">本地 Ollama Qwen3.5-4B 编排 · 75% 无痕公共视野 + 25% 个性探索</span>
+    </footer>
+  </div>
+
+  <!-- Slide-Over In-Page Reader, Media Preview & Local Qwen3.5-4B Companion Chat Drawer -->
+  <div class="drawer-backdrop hidden" id="readerDrawer">
+    <aside class="drawer-panel">
+      <div class="drawer-header">
+        <div class="drawer-meta-bar">
+          <span class="badge public" id="drawerTrackBadge">公共无痕</span>
+          <span class="drawer-source" id="drawerSource">—</span>
+          <span class="drawer-date" id="drawerDate"></span>
+        </div>
+        <button class="modal-close" id="btnCloseDrawer" title="关闭 (Esc)">✕</button>
+      </div>
+
+      <div class="drawer-scroll" id="drawerScroll">
+        <h2 class="drawer-title" id="drawerTitle">—</h2>
+        <div class="drawer-author-line" id="drawerAuthorLine"></div>
+
+        <div class="drawer-video-wrap hidden" id="drawerVideoWrap">
+          <iframe
+            id="drawerVideoFrame"
+            src=""
+            allowfullscreen
+            allow="autoplay; fullscreen; picture-in-picture"
+            referrerpolicy="no-referrer"
+          ></iframe>
+        </div>
+
+        <div class="drawer-image-wrap hidden" id="drawerImageWrap">
+          <img id="drawerImage" alt="" referrerpolicy="no-referrer" />
+        </div>
+
+        <div class="drawer-ai-box">
+          <div class="drawer-ai-label">✦ Qwen3.5-4B 核心提炼</div>
+          <p id="drawerSummary"></p>
+          <div class="drawer-reason hidden" id="drawerReason"></div>
+        </div>
+
+        <div class="drawer-article-body" id="drawerArticleBody">
+          <div class="drawer-loading">正在抓取正文与多媒体预览…</div>
+        </div>
+
+        <div class="drawer-tags" id="drawerTags"></div>
+
+        <!-- Local Qwen3.5-4B Real-Time Companion Q&A -->
+        <section class="companion-chat-section">
+          <div class="companion-head">
+            <span class="companion-title">💬 伴读问答 · 本地 Qwen3.5-4B 实时流式解答</span>
+          </div>
+          <div class="quick-prompts" id="quickPrompts">
+            <button type="button" class="qp-btn" data-q="请用通俗易懂的语言，把这篇内容的核心逻辑和关键结论拆解给我看。">✨ 通俗拆解</button>
+            <button type="button" class="qp-btn" data-q="这篇内容最有价值的 3 个观点或看点是什么？">🎯 核心论点</button>
+            <button type="button" class="qp-btn" data-q="请补充一些相关背景知识，帮我理解为什么这件事值得关注。">🔍 背景延伸</button>
+            <button type="button" class="qp-btn" data-q="这篇文章有哪些潜在争议、局限或需要批判性思考的地方？">⚖ 批判视角</button>
+          </div>
+          <div class="chat-messages" id="chatMessages"></div>
+          <form class="chat-input-form" id="chatForm">
+            <input
+              type="text"
+              id="chatInput"
+              placeholder="针对当前内容向本地 Qwen3.5-4B 提问…"
+              autocomplete="off"
+            />
+            <button type="submit" class="action-btn primary" id="btnChatSend">发送</button>
+          </form>
+        </section>
+      </div>
+
+      <div class="drawer-footer">
+        <div class="drawer-footer-actions" id="drawerActionGroup">
+          <button class="action-btn" id="drawerLikeBtn">👍 喜欢</button>
+          <button class="action-btn" id="drawerDislikeBtn">👎 减少</button>
+          <button class="action-btn" id="drawerBookmarkBtn">🔖 收藏</button>
+        </div>
+        <a class="action-btn primary" id="drawerOriginalLink" href="#" target="_blank" rel="noopener">
+          前往原站查看完整页面 ↗
+        </a>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Mobile Access & PWA QR Modal -->
+  <div class="modal-backdrop hidden" id="mobileModal">
+    <div class="modal-panel shot-modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3>📱 手机随身看 & PWA 安装指南</h3>
+          <p class="modal-sub">无需租服务器、无需装原生 App：只要电脑开机联网，手机扫码打开并「添加到主屏幕」即可像原生 App 一样读报、听早报、问本地大模型。</p>
+        </div>
+        <button class="modal-close" id="btnCloseMobileModal">✕</button>
+      </div>
+
+      <div id="mobileEndpointsGrid" class="mobile-qr-grid">
+        <div class="drawer-loading">正在检测本机局域网与 Tailscale 地址…</div>
+      </div>
+
+      <div class="mobile-guide-box">
+        <h4>三步把「晨阅」装到手机桌面（0 元免费）</h4>
+        <ol>
+          <li><strong>在家同 Wi-Fi</strong>：直接用手机相机扫描上方局域网二维码打开即可（若 Windows 防火墙拦截，右键管理员运行项目里的 <code>scripts\allow_firewall.ps1</code> 放行 18765 端口一次即可）。</li>
+          <li><strong>出门在外 4G/5G</strong>：在电脑和手机各装免费的 <strong>Tailscale</strong> 并登录同一账号，刷新此窗口就会自动出现 <code>100.x.x.x</code> 加密私网二维码，随时随地连回你家电脑！</li>
+          <li><strong>变成独立 App 图标</strong>：iPhone 用 Safari 点底部分享 → <strong>添加到主屏幕</strong>；安卓用 Edge/Chrome 点菜单 → <strong>添加到主屏幕 / 安装应用</strong>。锁屏状态下同样支持后台收听 3 分钟语音早报与日推音乐。</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screenshot Export Modal -->
+  <div class="modal-backdrop hidden" id="screenshotModal">
+    <div class="modal-panel shot-modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3>📸 生成报纸长图</h3>
+          <p class="modal-sub">调用本机 Edge 无头渲染，自动隐藏按钮与搜索框并加上报刊头尾，输出高清无损 PNG 长图。</p>
+        </div>
+        <button class="modal-close" id="btnCloseShotModal">✕</button>
+      </div>
+
+      <div class="shot-options-grid">
+        <div class="form-group">
+          <label>截取范围</label>
+          <select id="shotScope" class="shot-select">
+            <option value="full">整版报纸（首屏晨报 + 当前频道全部内容）</option>
+            <option value="hero">仅首屏精粹（封面焦点 + 晨间综述 + 音乐 + 古诗词）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>报刊配色</label>
+          <select id="shotTheme" class="shot-select">
+            <option value="current">跟随当前主题</option>
+            <option value="light">经典报刊浅色（推荐发朋友圈/群聊）</option>
+            <option value="dark">深夜护眼深色</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>清晰度</label>
+          <select id="shotScale" class="shot-select">
+            <option value="1.5">高清 1.5x（推荐，清晰且体积适中）</option>
+            <option value="2">超清 2x Retina（字迹极锐利）</option>
+            <option value="1">标准 1x（文件最小）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="shot-action-bar">
+        <button class="action-btn primary" id="btnGenerateShot">✨ 立即生成报纸长图</button>
+        <span class="shot-status" id="shotStatus"></span>
+      </div>
+
+      <div class="shot-result-box hidden" id="shotResultBox">
+        <div class="shot-result-bar">
+          <div class="shot-meta-info" id="shotMetaInfo"></div>
+          <div class="shot-result-btns">
+            <a class="action-btn" id="btnOpenShotTab" href="#" target="_blank" rel="noopener">🖼 新标签看原图</a>
+            <a class="action-btn primary" id="btnDownloadShot" href="#" download>⬇ 下载 PNG 长图</a>
+          </div>
+        </div>
+        <div class="shot-preview-scroll">
+          <img id="shotPreviewImg" alt="报纸长图预览" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile, Quick Links & Settings Modal -->
+  <div class="modal-backdrop hidden" id="profileModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3>个人设置 · 画像 / 书签 / 数据源</h3>
+          <p class="modal-sub">画像仅用于 25%「个性定制」轨与音乐定制推荐，永不污染 75% 公共无痕视野。</p>
+        </div>
+        <button class="modal-close" id="btnCloseModal">✕</button>
+      </div>
+
+      <div class="modal-tabs" id="modalTabs">
+        <button class="modal-tab active" data-tab="import">导入 B站 / QQ音乐</button>
+        <button class="modal-tab" data-tab="profile">编辑兴趣画像</button>
+        <button class="modal-tab" data-tab="links">快捷书签栏</button>
+        <button class="modal-tab" data-tab="system">模型 / TTS / RSSHub</button>
+      </div>
+
+      <!-- Tab 1: Import -->
+      <div class="modal-body" id="tabImport">
+        <div class="import-grid">
+          <div class="import-box">
+            <h4>导入 B站公开收藏夹（全量读取）</h4>
+            <p class="help-text">
+              输入你的 B站 UID 或收藏夹链接，系统将自动遍历全部公开收藏夹与所有分页视频，并由本地 Qwen3.5-4B 分层归纳兴趣画像。
+            </p>
+            <label>B站 UID 或收藏夹 URL</label>
+            <input type="text" id="biliUidInput" placeholder="例如：12345678 或 https://space.bilibili.com/..." />
+            <label>或直接粘贴视频标题（每行一条，可选）</label>
+            <textarea id="biliTextInput" rows="4" placeholder="如果收藏夹设为私密，可在此直接粘贴视频标题列表…"></textarea>
+            <div class="import-footer">
+              <span class="import-stat" id="biliStat">尚未导入</span>
+              <button class="action-btn primary" id="btnImportBili">全量解析并更新画像</button>
+            </div>
+          </div>
+
+          <div class="import-box">
+            <h4>导入 QQ音乐歌单参考数据（全量读取）</h4>
+            <p class="help-text">
+              在 QQ音乐中点击自建歌单或“我喜欢” → 分享 → 复制链接并粘贴到下方（支持短链与完整分享文案），
+              或直接粘贴「歌名 - 歌手」列表。
+            </p>
+            <label>QQ音乐歌单分享链接 / 歌单 ID</label>
+            <input type="text" id="qqUrlInput" placeholder="粘贴分享链接，如 https://c6.y.qq.com/..." />
+            <label>或直接粘贴曲目清单（每行「歌名 - 歌手」，可选）</label>
+            <textarea id="qqTextInput" rows="4" placeholder="夜的第七章 - 周杰伦&#10;To the Moon - Kan Gao"></textarea>
+            <div class="import-footer">
+              <span class="import-stat" id="qqStat">尚未导入</span>
+              <button class="action-btn primary" id="btnImportQQ">全量解析并更新乐风</button>
+            </div>
+          </div>
+        </div>
+        <div class="toast-inline hidden" id="importFeedback"></div>
+      </div>
+
+      <!-- Tab 2: Taste Profile Editor -->
+      <div class="modal-body hidden" id="tabProfile">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>个人兴趣总述（自然语言调教，Qwen3.5-4B 会直接读取这段话）</label>
+            <textarea id="profSummary" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label>关注主题（逗号分隔）</label>
+            <input type="text" id="profTopics" />
+          </div>
+          <div class="form-group">
+            <label>学术追踪英文关键词（逗号分隔）</label>
+            <input type="text" id="profAcademic" />
+          </div>
+          <div class="form-group">
+            <label>视频探索关键词（逗号分隔，用于 B站定制轨）</label>
+            <input type="text" id="profVideoKw" />
+          </div>
+          <div class="form-group">
+            <label>常看 B站 UP 主（逗号分隔）</label>
+            <input type="text" id="profBiliUps" />
+          </div>
+          <div class="form-group">
+            <label>音乐流派偏好（逗号分隔）</label>
+            <input type="text" id="profMusicGenres" />
+          </div>
+          <div class="form-group">
+            <label>喜爱音乐人（逗号分隔）</label>
+            <input type="text" id="profMusicArtists" />
+          </div>
+          <div class="form-group full">
+            <label>个性轨屏蔽词（逗号分隔，不影响 75% 公共无痕轨）</label>
+            <input type="text" id="profBlocked" />
+          </div>
+        </div>
+        <div class="modal-footer-bar">
+          <span class="toast-inline hidden" id="profileFeedback"></span>
+          <button class="action-btn primary" id="btnSaveProfile">保存兴趣画像</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Quick Bookmarks Editor -->
+      <div class="modal-body hidden" id="tabLinks">
+        <p class="help-text" style="margin-bottom:12px">
+          自定义主页顶部快捷书签栏，每行一条，格式：<code>图标 | 名称 | https://网址</code>
+        </p>
+        <textarea id="quickLinksEditor" rows="9" style="width:100%;border-radius:10px;border:1px solid var(--border);background:var(--surface-tint);color:var(--text);padding:12px;font-family:monospace;font-size:14px;"></textarea>
+        <div class="modal-footer-bar">
+          <span class="toast-inline hidden" id="linksFeedback"></span>
+          <button class="action-btn primary" id="btnSaveLinks">保存快捷书签</button>
+        </div>
+      </div>
+
+      <!-- Tab 4: System Config -->
+      <div class="modal-body hidden" id="tabSystem">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Ollama 模型名称</label>
+            <input type="text" id="cfgModel" />
+          </div>
+          <div class="form-group">
+            <label>外网代理地址（用于国际新闻 / 学术 / YouTube / 音乐试听）</label>
+            <input type="text" id="cfgProxy" placeholder="例如：http://127.0.0.1:7890（留空则自动读取系统代理）" />
+          </div>
+          <div class="form-group">
+            <label>公共无痕轨占比（默认 0.75 = 75%）</label>
+            <input type="number" id="cfgPublicRatio" min="0.5" max="0.95" step="0.05" />
+          </div>
+          <div class="form-group">
+            <label>语音早报播音员（Edge Neural TTS）</label>
+            <select id="cfgTtsVoice" class="shot-select">
+              <option value="zh-CN-XiaoxiaoNeural">晓晓 · 温暖知性女声（推荐）</option>
+              <option value="zh-CN-YunxiNeural">云希 · 沉稳阳光男声</option>
+              <option value="zh-CN-YunjianNeural">云健 · 播音新闻男声</option>
+              <option value="zh-CN-XiaoyiNeural">晓伊 · 清澈轻快女声</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>本地 RSSHub 地址（更新时自动启动、采完自动休眠）</label>
+            <input type="text" id="cfgRsshub" placeholder="http://127.0.0.1:1200" />
+          </div>
+          <div class="form-group">
+            <label>手机访问口令（可选，仅对非本机设备生效，留空免密码）</label>
+            <input type="text" id="cfgAccessPin" placeholder="例如：2026（本机电脑免输）" />
+          </div>
+        </div>
+        <div class="modal-footer-bar">
+          <span class="toast-inline hidden" id="configFeedback"></span>
+          <button class="action-btn primary" id="btnSaveConfig">保存系统设置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Mobile PIN Unlock Overlay -->
+  <div class="modal-backdrop hidden" id="pinOverlay">
+    <div class="modal-panel" style="max-width:400px;text-align:center">
+      <h3 style="margin-bottom:8px">🔒 晨阅访问口令</h3>
+      <p class="modal-sub" style="margin-bottom:16px">当前通过局域网/远程访问，请输入你设置的访问口令</p>
+      <form id="pinForm" style="display:flex;gap:8px">
+        <input type="password" id="pinInput" placeholder="输入口令…" style="flex:1;padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface-tint);color:var(--text);font-size:15px" />
+        <button type="submit" class="action-btn primary">解锁</button>
+      </form>
+      <div class="toast-inline error hidden" id="pinError"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

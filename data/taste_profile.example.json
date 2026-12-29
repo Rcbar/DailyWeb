@@ -1,0 +1,53 @@
+{
+  "summary": "对世界大事、自然科学科普、历史人文哲学、前沿科技与AI保持长期好奇，偏好有深度的原创长文与高质量视频，排斥低质标题党与营销水文。",
+  "topics": [
+    "人工智能与大模型",
+    "硬核科普",
+    "历史与人文",
+    "哲学思辨",
+    "科学前沿"
+  ],
+  "academic_keywords": [
+    "large language model",
+    "physics",
+    "neuroscience",
+    "astronomy"
+  ],
+  "video_keywords": [
+    "科普",
+    "历史",
+    "哲学",
+    "纪录片",
+    "AI"
+  ],
+  "bilibili_fav_ups": [],
+  "bilibili_source_stats": {
+    "imported": false,
+    "folder_count": 0,
+    "video_count": 0,
+    "updated_at": ""
+  },
+  "music_genres": [
+    "电影原声 OST",
+    "古典与钢琴",
+    "独立民谣",
+    "爵士乐"
+  ],
+  "music_artists": [],
+  "music_moods": [
+    "沉静专注",
+    "温暖治愈",
+    "史诗氛围"
+  ],
+  "music_source_stats": {
+    "imported": false,
+    "song_count": 0,
+    "updated_at": ""
+  },
+  "blocked_keywords": [
+    "震惊",
+    "不转不是",
+    "营销号"
+  ],
+  "custom_notes": "保持 75% 无痕公共视野 + 25% 个人兴趣探索的平衡。"
+}

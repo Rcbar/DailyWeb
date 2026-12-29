@@ -1,0 +1,15 @@
+services:
+  rsshub:
+    image: diygod/rsshub:latest
+    container_name: dailyweb-rsshub
+    restart: "no"
+    ports:
+      - "127.0.0.1:1200:1200"
+    environment:
+      NODE_ENV: production
+      CACHE_TYPE: memory
+      CACHE_EXPIRE: 600
+      PROXY_URI: ${RSSHUB_PROXY_URI:-}
+      REQUEST_TIMEOUT: 20000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

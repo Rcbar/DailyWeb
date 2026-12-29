@@ -1,0 +1,26 @@
+# Python & Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Personal Configuration & Secrets (use *.example.json as templates)
+config.json
+.env
+
+# Personal Data, Logs, SQLite DB, Generated Audio & Screenshots
+data/daily_hub.db
+data/daily_hub.db-*
+data/taste_profile.json
+data/bilibili_favorites_raw.json
+data/qqmusic_songs_raw.json
+data/*.log
+data/audio/
+data/exports/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

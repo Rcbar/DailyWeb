@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>晨阅 · DailyWeb</title>
+  <style>
+    :root {
+      --bg: #f3efe7;
+      --card: #ffffff;
+      --border: #e1dacb;
+      --text: #171614;
+      --muted: #615c53;
+      --code: #ede8de;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d0f13;
+        --card: #151820;
+        --border: #272c38;
+        --text: #e8e3d9;
+        --muted: #938d82;
+        --code: #1d212b;
+      }
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei UI", system-ui, sans-serif;
+    }
+    .card {
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 30px;
+      text-align: center;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+      display: none;
+    }
+    h2 { margin: 0 0 10px; font-size: 20px; color: #e06d58; }
+    p { margin: 0 0 16px; font-size: 14px; color: var(--muted); line-height: 1.65; }
+    code {
+      display: inline-block;
+      background: var(--code);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text);
+    }
+    button {
+      margin-top: 14px;
+      padding: 8px 18px;
+      border: none;
+      border-radius: 8px;
+      background: var(--text);
+      color: var(--bg);
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="offlineCard">
+    <h2>晨阅 · DailyWeb 本地服务未启动</h2>
+    <p>
+      无法连接到 <code>http://127.0.0.1:18765</code>。<br />
+      请双击项目目录下的 <code>run_server.bat</code>，或运行 <code>scripts\setup_scheduler.ps1</code> 开启开机自启。
+    </p>
+    <button id="retryBtn">重新连接</button>
+  </div>
+  <script>
+    const TARGET = "http://127.0.0.1:18765/";
+    async function go() {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 1200);
+        await fetch(TARGET + "api/status", { signal: ctrl.signal, mode: "no-cors" });
+        clearTimeout(t);
+        window.location.replace(TARGET);
+      } catch (e) {
+        document.getElementById("offlineCard").style.display = "block";
+      }
+    }
+    document.getElementById("retryBtn").addEventListener("click", go);
+    go();
+  </script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 18765,
+    "lan_access": true,
+    "access_pin": ""
+  },
+  "ollama": {
+    "base_url": "http://127.0.0.1:11434",
+    "model": "qwen3.5:4b",
+    "timeout_seconds": 90,
+    "think_for_items": false,
+    "think_for_briefing": false,
+    "max_candidates_per_channel": 24
+  },
+  "network": {
+    "use_system_proxy_for_global": true,
+    "proxy_url": "",
+    "timeout_seconds": 18,
+    "rsshub_url": "http://127.0.0.1:1200",
+    "rsshub_auto_manage": true
+  },
+  "tts": {
+    "enabled": true,
+    "voice": "zh-CN-XiaoxiaoNeural",
+    "rate": "+4%"
+  },
+  "quotas": {
+    "public_ratio": 0.75,
+    "personal_ratio": 0.25,
+    "channel_limits": {
+      "news_world": 8,
+      "news_cn": 8,
+      "academic": 8,
+      "video": 12,
+      "social": 12
+    },
+    "music_public_count": 3,
+    "music_personal_count": 1
+  },
+  "schedule": {
+    "daily_time": "07:00",
+    "catch_up_if_missed": true
+  },
+  "quick_links": [
+    {"name": "B站", "url": "https://www.bilibili.com", "icon": "📺"},
+    {"name": "知乎", "url": "https://www.zhihu.com", "icon": "💡"},
+    {"name": "GitHub", "url": "https://github.com", "icon": "🐙"},
+    {"name": "QQ音乐", "url": "https://y.qq.com", "icon": "🎵"},
+    {"name": "arXiv", "url": "https://arxiv.org", "icon": "📄"},
+    {"name": "YouTube", "url": "https://www.youtube.com", "icon": "▶️"}
+  ]
+}

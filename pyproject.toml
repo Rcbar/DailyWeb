@@ -1,0 +1,16 @@
+[project]
+name = "daily-web"
+version = "0.1.0"
+description = "Personal AI-driven browser homepage with 75% neutral public view and 25% personalized picks powered by local Qwen3.5-4B"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "httpx[socks]>=0.28.0",
+    "feedparser>=6.0.11",
+    "beautifulsoup4>=4.12.3",
+    "pydantic>=2.9.0",
+    "websockets>=17.4",
+    "edge-tts>=7.4.3",
+    "segno>=1.6.6",
+]
